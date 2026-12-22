@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batu-AI • Komuta Merkezi v6</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark-dimmed.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="theme-local">
+  <div class="hud-bg" aria-hidden="true">
+    <div class="hud-glow hud-glow-1"></div>
+    <div class="hud-glow hud-glow-2"></div>
+    <div class="hud-grid"></div>
+  </div>
+
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-card glass">
+      <div class="drop-icon">📥</div>
+      <h3>Dosyayı Bağlama Ekle</h3>
+      <p>.py, .java, .cpp, .txt, .md, .pdf, .json desteklenir</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- SOL PANEL -->
+    <aside id="leftSidebar" class="sidebar-left glass">
+      <div class="brand-header">
+        <div class="brand-logo">
+          <span class="brand-orb"></span>
+          <div>
+            <div class="brand-title">BATU-AI</div>
+            <div class="brand-sub">ÇEKİRDEK v6 HUD</div>
+          </div>
+        </div>
+        <button id="collapseLeftBtn" class="icon-btn" title="Sol paneli gizle">◧</button>
+      </div>
+
+      <div class="status-pill-row">
+        <span id="ollamaBadge" class="status-badge offline">
+          <span class="dot"></span>
+          <span class="badge-text">Ollama: Kontrol...</span>
+        </span>
+      </div>
+
+      <!-- Büyük Mod Anahtarı -->
+      <div class="mode-switcher-card">
+        <div class="section-label">MOTOR MODU</div>
+        <div class="mode-toggle" role="group" aria-label="Motor Modu">
+          <button id="btnModeLocal" class="mode-btn active" data-mode="local">
+            <span class="mode-dot local"></span>
+            <span>Yerel</span>
+            <small>batu-ai</small>
+          </button>
+          <button id="btnModeCloud" class="mode-btn" data-mode="cloud">
+            <span class="mode-dot cloud"></span>
+            <span>Bulut</span>
+            <small>Gemini</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hızlı Komut Tetikleyicileri -->
+      <div class="quick-commands">
+        <div class="section-label">KOMUTA TETİKLEYİCİLER</div>
+        <button id="btnNewChat" class="cmd-btn primary">
+          <span>＋</span> Yeni Sohbet
+        </button>
+        <div class="cmd-grid">
+          <button id="btnDeepMode" class="cmd-chip" data-chat-mode="deep" title="Plan → Doğrulama → Eleştiri → Yanıt">
+            🧠 /derin
+          </button>
+          <button id="btnCouncilMode" class="cmd-chip" data-chat-mode="council" title="Mimar, Şüpheci ve Yargıç konseyi">
+            ⚖️ /konsey
+          </button>
+          <button id="btnActionEvrim" class="cmd-chip" data-action="evrim" title="Güvenli evrim ve rollback kontrolü">
+            🧬 /evrim
+          </button>
+          <button id="btnActionBenchmark" class="cmd-chip" data-action="benchmark" title="10 soruluk sabit zeka sınavı">
+            📊 /benchmark
+          </button>
+        </div>
+        <button id="btnActionProje" class="cmd-btn">
+          <span>📂</span> /proje Tara
+        </button>
+      </div>
+
+      <!-- Geçmiş Oturumlar -->
+      <div class="sessions-section">
+        <div class="section-header">
+          <span class="section-label">GEÇMİŞ OTURUMLAR</span>
+          <span id="sessionsCount" class="mono muted">0</span>
+        </div>
+        <input id="sessionSearchInput" type="search" class="hud-input" placeholder="Oturum ara..." />
+        <div id="sessionsList" class="sessions-list"></div>
+      </div>
+    </aside>
+
+    <!-- ORTA PANEL -->
+    <main class="center-stage">
+      <header class="topbar glass">
+        <div class="topbar-left">
+          <button id="expandLeftBtn" class="icon-btn hidden" title="Sol paneli aç">◧</button>
+          <div class="active-context-pill">
+            <span class="pulse-dot"></span>
+            <span id="topbarModelName" class="mono">batu-ai</span>
+            <span class="sep">•</span>
+            <span id="topbarModeTag">Yerel Mod</span>
+          </div>
+          <span id="chatModeIndicator" class="mode-tag hidden"></span>
+        </div>
+        <div class="topbar-right">
+          <span id="topbarSpeed" class="mono muted small">— tok/sn</span>
+          <button id="expandRightBtn" class="icon-btn hidden" title="Sağ paneli aç">◨</button>
+        </div>
+      </header>
+
+      <section id="chatScrollArea" class="chat-scroll-area">
+        <div id="welcomeScreen" class="welcome-screen">
+          <div class="welcome-card glass">
+            <div class="welcome-eyebrow mono">ÇEKİRDEK v6 • OTONOM MÜHENDİSLİK &amp; BİLİM KONSOLU</div>
+            <h1>Batu-AI Komuta Merkezi</h1>
+            <p>
+              Hibrit bulut/yerel akıl yürütme, otonom Python kum havuzu doğrulaması,
+              kalıcı bellek grafiği ve çoklu uzman konseyi tek bir HUD arayüzünde.
+            </p>
+            <div class="quick-cards-grid">
+              <button class="task-card" data-prompt="Java'da yüksek frekanslı veri akışında ArrayList ve LinkedList farkını bellek ve CPU cache açısından analiz et.">
+                <span class="task-icon">⚙️</span>
+                <strong>Java / Python Kod Analizi</strong>
+                <small>Cache locality, karmaşıklık ve mimari öneri</small>
+              </button>
+              <button class="task-card" data-mode="deep" data-prompt="2^12 + 37 * 18 - 144 işleminin sonucunu adım adım ve Python kum havuzunda doğrulayarak hesapla.">
+                <span class="task-icon">🧮</span>
+                <strong>Algoritma &amp; Matematik Doğrulama</strong>
+                <small>/derin modunda Sandbox + Critic kontrolü</small>
+              </button>
+              <button class="task-card" data-action="proje">
+                <span class="task-icon">📂</span>
+                <strong>Proje Klasörü İncele</strong>
+                <small>Dil dağılımı, satır sayısı ve Git durumu</small>
+              </button>
+              <button class="task-card" data-prompt="Oksidatif fosforilasyonda elektron taşıma zinciri ile ATP sentaz arasındaki proton gradyanı mekanizmasını net ve teknik olarak açıkla.">
+                <span class="task-icon">🧬</span>
+                <strong>Biyoloji / Tıp Mekanizması</strong>
+                <small>Mekanizma odaklı, sıfır dolgu bilimsel anlatım</small>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="messagesContainer" class="messages-container"></div>
+      </section>
+
+      <!-- Alt Giriş Çubuğu -->
+      <footer class="composer-wrap">
+        <div id="attachedFilesBar" class="attached-files hidden"></div>
+        <div class="composer glass">
+          <div class="composer-modes">
+            <button class="c-mode-pill active" data-select-mode="chat">Sohbet</button>
+            <button class="c-mode-pill" data-select-mode="deep">🧠 /derin</button>
+            <button class="c-mode-pill" data-select-mode="council">⚖️ /konsey</button>
+          </div>
+          <div class="composer-row">
+            <input id="fileInput" type="file" multiple accept=".py,.java,.cpp,.cc,.h,.hpp,.txt,.md,.pdf,.json,.jsonl,.js,.ts,.html,.css" hidden />
+            <button id="btnAttachFile" class="attach-btn" title="Dosya ekle veya sürükle-bırak">＋</button>
+            <textarea
+              id="promptInput"
+              rows="1"
+              placeholder="Komut veya teknik soru yaz... (Enter gönder • Shift+Enter alt satır • /derin, /konsey)"
+            ></textarea>
+            <button id="btnStop" class="stop-btn hidden" title="Üretimi durdur">■ Durdur</button>
+            <button id="btnSend" class="send-btn" title="Gönder">➤</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- SAĞ PANEL -->
+    <aside id="rightSidebar" class="sidebar-right glass">
+      <div class="right-header">
+        <div class="right-tabs" role="tablist">
+          <button class="r-tab active" data-tab="telemetry">Telemetri</button>
+          <button class="r-tab" data-tab="memory">Bellek</button>
+          <button class="r-tab" data-tab="benchmark">Evrim</button>
+          <button class="r-tab" data-tab="artifact">Önizle</button>
+        </div>
+        <button id="collapseRightBtn" class="icon-btn" title="Sağ paneli gizle">◨</button>
+      </div>
+
+      <!-- TAB 1: TELEMETRİ -->
+      <div id="tab-telemetry" class="r-tab-pane active">
+        <div class="gauges-row">
+          <div class="gauge-card">
+            <svg class="ring-svg" viewBox="0 0 80 80">
+              <circle class="ring-track" cx="40" cy="40" r="32"></circle>
+              <circle id="cpuRing" class="ring-fill" cx="40" cy="40" r="32"></circle>
+            </svg>
+            <div class="gauge-val mono" id="cpuValue">0%</div>
+            <div class="gauge-label">CPU</div>
+          </div>
+          <div class="gauge-card">
+            <svg class="ring-svg" viewBox="0 0 80 80">
+              <circle class="ring-track" cx="40" cy="40" r="32"></circle>
+              <circle id="ramRing" class="ring-fill" cx="40" cy="40" r="32"></circle>
+            </svg>
+            <div class="gauge-val mono" id="ramValue">0%</div>
+            <div class="gauge-label">RAM</div>
+          </div>
+        </div>
+
+        <div class="metric-list">
+          <div class="metric-item">
+            <span>Aktif Model</span>
+            <strong id="telModel" class="mono">—</strong>
+          </div>
+          <div class="metric-item">
+            <span>Ortalama Hız</span>
+            <strong id="telSpeed" class="mono">0.0 tok/sn</strong>
+          </div>
+          <div class="metric-item">
+            <span>RAM Kullanımı</span>
+            <strong id="telRamDetail" class="mono">— GB</strong>
+          </div>
+          <div class="metric-item">
+            <span>Kalıcı Bellek</span>
+            <strong id="telMemoryCount" class="mono">0 kayıt</strong>
+          </div>
+          <div class="metric-item">
+            <span>Öğrenilen Kural</span>
+            <strong id="telRulesCount" class="mono">0 kural</strong>
+          </div>
+          <div class="metric-item">
+            <span>RAG Belgeleri</span>
+            <strong id="telDocsCount" class="mono">0 belge</strong>
+          </div>
+        </div>
+
+        <div class="section-label" style="margin-top: 14px;">SON ÖĞRENİLENLER (WEB + DOSYA)</div>
+        <div id="recentLearningsList" class="tools-list"></div>
+
+        <div class="section-label" style="margin-top: 14px;">AKTİF AJAN ARAÇLARI</div>
+        <div id="toolsList" class="tools-list"></div>
+      </div>
+
+      <!-- TAB 2: BELLEK & KURALLAR -->
+      <div id="tab-memory" class="r-tab-pane">
+        <div class="mem-add-form">
+          <input id="newMemoryInput" type="text" class="hud-input" placeholder="Yeni kalıcı bilgi ekle..." />
+          <button id="btnAddMemory" class="mini-btn">Ekle</button>
+        </div>
+        <input id="memorySearchInput" type="search" class="hud-input" placeholder="Bellek veya kural ara..." />
+
+        <div class="section-label" style="margin-top: 12px;">KALICI BELLEK</div>
+        <div id="memoryList" class="stack-list"></div>
+
+        <div class="section-label" style="margin-top: 14px;">ÖĞRENİLEN KURALLAR</div>
+        <div id="rulesList" class="stack-list"></div>
+      </div>
+
+      <!-- TAB 3: BENCHMARK & EVRİM -->
+      <div id="tab-benchmark" class="r-tab-pane">
+        <div class="bench-actions">
+          <button id="btnRunBenchRight" class="cmd-btn primary">📊 Benchmark Koş</button>
+          <button id="btnRunEvrimRight" class="cmd-btn">🧬 /evrim Başlat</button>
+        </div>
+        <div class="chart-card">
+          <div class="section-label">ZAMAN İÇİNDE BAŞARI (%)</div>
+          <div id="benchmarkChart" class="chart-wrap">
+            <div class="empty-note">Henüz benchmark verisi yok.</div>
+          </div>
+        </div>
+        <div id="benchmarkHistoryList" class="stack-list" style="margin-top: 10px;"></div>
+      </div>
+
+      <!-- TAB 4: ARTIFACT ÖNİZLEME -->
+      <div id="tab-artifact" class="r-tab-pane">
+        <div class="artifact-toolbar">
+          <span id="artifactTitle" class="mono small muted">Canlı HTML/JS/SVG Önizleme</span>
+          <button id="btnClearArtifact" class="mini-btn secondary">Temizle</button>
+        </div>
+        <iframe
+          id="artifactFrame"
+          class="artifact-frame"
+          sandbox="allow-scripts"
+          title="Artifact Önizleme"
+        ></iframe>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Düzeltme Modalı -->
+  <div id="correctModal" class="modal-backdrop hidden">
+    <div class="modal-card glass">
+      <h3>Yanıtı Düzelt (/duzelt)</h3>
+      <p class="muted small">Doğru yanıtı girin; sistem deneyim havuzuna ekleyip yeni davranış kuralı çıkaracaktır.</p>
+      <textarea id="correctTextarea" rows="5" class="hud-input" placeholder="Doğru veya tercih edilen yanıtı yazın..."></textarea>
+      <div class="modal-actions">
+        <button id="btnCancelCorrect" class="cmd-btn">İptal</button>
+        <button id="btnSaveCorrect" class="cmd-btn primary">Kaydet &amp; Öğren</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
